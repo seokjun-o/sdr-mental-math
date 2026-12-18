@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE — throwaway. Answers the wayfinder ticket
+  "What does a drill round feel like on a phone?" (issue #6).
+  Three structurally different drill-round variants, switchable via #pad / #tiles / #thumb
+  and the floating bar at the bottom. Problems are rough SDR-maths placeholders,
+  not the final catalogue. No persistence, no tests. Do not build on this file.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drill round prototype</title>
+<meta name="claude:search" content="A throwaway prototype of a 60-second mental-maths drill round using sales maths: annual pricing, discounts, quota attainment, pipeline coverage, conversion and commission. Three switchable layouts — a keypad with Enter, four answer tiles, and an auto-checking thumb keypad — each with score, streak and an end-of-round summary. Similar to speed-arithmetic trainer apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Spectral:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceef6);--mute:light-dark(#646a7a,#9198ad);--line:light-dark(#e3e5ec,#262a40);--key:light-dark(#eef0f5,#1b1e30);--blue:light-dark(#1d2bd8,#7d87ff);--good:light-dark(#0f7b4b,#3fd18f);--bad:light-dark(#c1121f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(74px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:background .12s}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--key);min-height:44px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(.92)}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1{font:500 clamp(30px,8vw,42px)/1.05 Spectral,Georgia,serif;margin:0}
+p{margin:0;max-width:60ch}
+.grow{flex:1}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--mute);font-size:14px}
+.top b{color:var(--ink);font-size:22px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:none}
+.bar i{display:block;height:100%;background:var(--blue)}
+.tag{color:var(--mute);font-size:14px}
+.q{font:500 clamp(26px,7vw,34px)/1.15 Spectral,Georgia,serif}
+.ans{font:700 42px/1 Inter,sans-serif;min-height:60px;padding:8px 0;border-bottom:2px solid var(--line);display:flex;align-items:baseline;gap:8px}
+.ans small{font-size:16px;color:var(--mute);font-weight:400}
+.fb{min-height:22px;font-weight:600}
+.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{font-size:26px;font-weight:600;min-height:62px}
+.thumbpad button{min-height:72px;font-size:28px}
+.go{background:var(--blue);color:#fff;font-weight:700;font-size:20px;min-height:60px;width:100%}
+.ghost{background:transparent;border:2px solid var(--line);width:100%;font-weight:600;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tiles button{min-height:104px;font-size:28px;font-weight:700}
+.tiles .right{background:var(--good);color:#fff}.tiles .wrong{background:var(--bad);color:#fff}
+.streak{font:700 44px/1 Inter,sans-serif;color:var(--blue)}
+.good-bg{background:color-mix(in srgb,var(--good) 20%,var(--bg))}
+.bad-bg{background:color-mix(in srgb,var(--bad) 20%,var(--bg))}
+.big{font:700 clamp(64px,20vw,96px)/1 Inter,sans-serif;color:var(--blue)}
+.stats{display:flex;gap:20px;flex-wrap:wrap;color:var(--mute)}.stats b{color:var(--ink);font-size:20px;display:block}
+.miss{overflow-y:auto;border-top:1px solid var(--line);flex:1}
+.miss div{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.miss em{font-style:normal;color:var(--bad);font-weight:600}.miss strong{color:var(--good)}
+#sw{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;background:#15161c;color:#fff;border-radius:999px;padding:4px;box-shadow:0 6px 20px #0006;z-index:9;width:max-content;max-width:calc(100% - 20px)}
+#sw button{background:transparent;color:#fff;min-width:44px;font-size:22px;border-radius:999px}
+#sw span{font-size:13px;text-align:center;padding:0 4px;line-height:1.3}
+#sw span i{display:block;font-style:normal;opacity:.7}
+@media (prefers-reduced-motion:reduce){#app{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="sw" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">‹</button>
+  <span id="lab"></span>
+  <button id="next" aria-label="Next variant">›</button>
+</nav>
+<script>
+{
+const V = {
+  pad:   { name: 'Keypad + Enter', about: 'Phone-style keypad (1 2 3 on top). Type the answer, then tap Enter. A wrong answer shows the right one for a moment.' },
+  tiles: { name: 'Four tiles', about: 'No typing: tap one of four answers. Fastest one-handed on a crowded train, but you can guess.' },
+  thumb: { name: 'Auto-check thumb pad', about: 'Calculator-style keypad (7 8 9 on top), everything in the bottom of the screen. No Enter: it moves on the moment your answer is right. Skip if stuck.' }
+};
+const keys = Object.keys(V);
+const app = document.getElementById('app');
+const lab = document.getElementById('lab');
+const ROUND = 60;
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const r2 = x => Math.round(x * 100) / 100;
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(p => p[1]);
+
+// Rough placeholder SDR problems (the real catalogue is a later decision).
+const gens = [
+  () => { const m = pick([0.8, 1.2, 1.5, 2, 2.4, 2.5, 3, 3.5, 4.2, 5]); return { t: 'Monthly → annual', q: `$${m}k a month. Annual contract value?`, u: '$k', a: r2(m * 12) }; },
+  () => { const k = pick([2, 3, 4, 5, 6, 8, 10, 12, 15, 20]); return { t: 'ARR → MRR', q: `$${k * 12}k ARR. What's the MRR?`, u: '$k', a: k }; },
+  () => { const p = pick([20, 30, 40, 50, 60, 80, 120]), d = pick([10, 15, 20, 25, 30]); return { t: 'Discount', q: `$${p}k list price, ${d}% off. Net price?`, u: '$k', a: r2(p * (100 - d) / 100) }; },
+  () => { const q = pick([200, 250, 300, 400, 500]), pc = pick([40, 50, 60, 75, 80, 90, 110, 120]); return { t: 'Quota attainment', q: `Quota $${q}k, closed $${r2(q * pc / 100)}k. Attainment?`, u: '%', a: pc }; },
+  () => { const q = pick([100, 200, 250, 300]), x = pick([2, 2.5, 3, 4]); return { t: 'Pipeline coverage', q: `$${r2(q * x)}k pipeline against a $${q}k quota. Coverage?`, u: '× quota', a: x }; },
+  () => { const c = pick([100, 200, 250, 400, 500]), pc = pick([2, 4, 5, 8, 10]); return { t: 'Conversion', q: `${c * pc / 100} meetings from ${c} dials. Conversion rate?`, u: '%', a: pc }; },
+  () => { const d = pick([20, 40, 50, 80]), pc = pick([5, 8, 10]); return { t: 'Commission', q: `${pc}% commission on a $${d}k deal. Payout?`, u: '$k', a: r2(d * pc / 100) }; }
+];
+
+let vk = keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'pad';
+let s, timer = null, lastGen = -1;
+
+function fresh() { return { phase: 'ready', left: ROUND, start: 0, score: 0, streak: 0, best: 0, n: 0, ok: 0, miss: [], cur: null, typed: '', choices: [], chosen: -1, lock: false, fb: '', fbc: '' }; }
+
+function choicesFor(a) {
+  const c = [a * 1.1, a * 0.9, a * 1.2, a * 0.8, a + 1, a - 1, a * 10, a / 10, a + 2].map(r2).filter(x => x > 0 && x !== a);
+  return shuffle([a, ...shuffle([...new Set(c)]).slice(0, 3)]);
+}
+
+function next() {
+  let i; do { i = Math.floor(Math.random() * gens.length); } while (i === lastGen);
+  lastGen = i;
+  s.cur = gens[i](); s.typed = ''; s.chosen = -1; s.fb = ''; s.fbc = ''; s.lock = false;
+  s.choices = choicesFor(s.cur.a);
+  app.className = '';
+  render();
+}
+
+function startRound() {
+  s = fresh(); s.phase = 'play'; s.start = performance.now();
+  clearInterval(timer);
+  timer = setInterval(tick, 100);
+  next();
+}
+
+function tick() {
+  s.left = Math.max(0, ROUND - (performance.now() - s.start) / 1000);
+  const t = document.getElementById('t'), b = document.getElementById('bar');
+  if (t) t.textContent = Math.ceil(s.left);
+  if (b) b.style.width = (s.left / ROUND * 100) + '%';
+  showState();
+  if (s.left <= 0) { clearInterval(timer); s.phase = 'done'; app.className = ''; render(); }
+}
+
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+function judge(given) {
+  if (s.lock || s.phase !== 'play') return;
+  const right = given !== null && Math.abs(Number(given) - s.cur.a) < 1e-9;
+  s.n++; s.lock = true;
+  if (right) {
+    s.ok++; s.score++; s.streak++; s.best = Math.max(s.best, s.streak);
+    s.fb = 'Right'; s.fbc = 'good'; app.className = 'good-bg'; buzz(15);
+  } else {
+    s.streak = 0; s.miss.push({ q: s.cur.q, a: s.cur.a, u: s.cur.u, g: given === null ? 'skipped' : given });
+    s.fb = `It's ${s.cur.a}`; s.fbc = 'bad'; app.className = 'bad-bg'; buzz(60);
+  }
+  render();
+  setTimeout(() => { if (s.phase === 'play') next(); }, right ? 250 : 900);
+}
+
+function press(k) {
+  if (s.phase !== 'play' || s.lock) return;
+  if (k === 'enter') { if (s.typed !== '' && s.typed !== '.') judge(s.typed); return; }
+  if (k === 'skip') { judge(null); return; }
+  if (k === '⌫') s.typed = s.typed.slice(0, -1);
+  else if (k === '.') { if (!s.typed.includes('.')) s.typed += s.typed ? '.' : '0.'; }
+  else if (s.typed.length < 7) s.typed += k;
+  if (vk === 'thumb' && s.typed && !s.typed.endsWith('.') && Math.abs(Number(s.typed) - s.cur.a) < 1e-9) { judge(s.typed); return; }
+  const el = document.getElementById('typed');
+  if (el) el.textContent = s.typed || ' ';
+  showState();
+}
+
+function choose(i) {
+  if (s.phase !== 'play' || s.lock) return;
+  s.chosen = i;
+  judge(String(s.choices[i]));
+}
+
+const top = () => `<div class="top"><span>Score <b>${s.score}</b></span><span>Streak <b>${s.streak}</b></span><span><b id="t">${Math.ceil(s.left)}</b> s</span></div><div class="bar"><i id="bar" style="width:${s.left / ROUND * 100}%"></i></div>`;
+const keyBtns = order => order.map(k => `<button data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>`).join('');
+const fb = () => `<div class="fb ${s.fbc}">${s.fb}</div>`;
+
+const play = {
+  pad: () => `${top()}<div class="grow"></div>
+    <div class="tag">${s.cur.t}</div><div class="q">${s.cur.q}</div>
+    <div class="ans"><span id="typed">${s.typed || ' '}</span><small>${s.cur.u}</small></div>${fb()}
+    <div class="pad">${keyBtns(['1','2','3','4','5','6','7','8','9','.','0','⌫'])}</div>
+    <button class="go" data-k="enter">Enter</button>`,
+  tiles: () => `${top()}<div class="grow"></div>
+    <div class="tag">${s.cur.t}</div><div class="q">${s.cur.q}</div><div class="tag">Answer in ${s.cur.u}</div>${fb()}
+    <div class="grow"></div>
+    <div class="tiles">${s.choices.map((c, i) => {
+      const m = s.lock ? (c === s.cur.a ? 'right' : i === s.chosen ? 'wrong' : '') : '';
+      return `<button data-c="${i}" class="${m}">${c}</button>`;
+    }).join('')}</div>`,
+  thumb: () => `<div class="top"><span>Score <b>${s.score}</b></span><span><b id="t">${Math.ceil(s.left)}</b> s</span></div>
+    <div class="grow"></div>
+    <div class="top"><span class="tag">${s.cur.t}</span><span class="streak" aria-label="Streak">${s.streak}</span></div>
+    <div class="q">${s.cur.q}</div>
+    <div class="ans"><span id="typed">${s.typed || ' '}</span><small>${s.cur.u}</small></div>${fb()}
+    <div class="bar"><i id="bar" style="width:${s.left / ROUND * 100}%"></i></div>
+    <div class="pad thumbpad">${keyBtns(['7','8','9','4','5','6','1','2','3','.','0','⌫'])}</div>
+    <button class="ghost" data-k="skip">Skip</button>`
+};
+
+function render() {
+  if (s.phase === 'ready') {
+    app.innerHTML = `<div class="tag">Prototype · variant ${keys.indexOf(vk) + 1} of ${keys.length}</div>
+      <h1>${V[vk].name}</h1><p>${V[vk].about}</p>
+      <p class="tag">60-second round. Sample SDR problems: annual pricing, ARR/MRR, discounts, attainment, coverage, conversion, commission.</p>
+      <div class="grow"></div><button class="go" data-k="start">Start round</button>`;
+  } else if (s.phase === 'play') {
+    app.innerHTML = play[vk]();
+  } else {
+    const acc = s.n ? Math.round(s.ok / s.n * 100) : 0;
+    app.innerHTML = `<div class="tag">Round over · ${V[vk].name}</div>
+      <div class="big">${s.score}</div>
+      <div class="stats"><span><b>${s.ok} / ${s.n}</b>right</span><span><b>${acc}%</b>accuracy</span><span><b>${s.best}</b>best streak</span></div>
+      <div class="miss">${s.miss.length ? s.miss.map(m => `<div>${m.q}<br><em>${m.g}</em> → <strong>${m.a} ${m.u}</strong></div>`).join('') : '<div>No misses.</div>'}</div>
+      <button class="go" data-k="start">Play again</button>`;
+  }
+  showState();
+}
+
+function showState() {
+  const st = s.phase === 'play' ? `${Math.ceil(s.left)}s · ${s.score} pts · streak ${s.streak} · typed "${s.typed}"` : s.phase;
+  lab.innerHTML = `${vk.toUpperCase()} · ${V[vk].name}<i>${st}</i>`;
+}
+
+function setVariant(k) {
+  vk = k; clearInterval(timer); s = fresh();
+  if (location.hash.slice(1) !== k) location.hash = k;
+  app.className = ''; render();
+}
+const cycle = d => setVariant(keys[(keys.indexOf(vk) + d + keys.length) % keys.length]);
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k === 'start') startRound();
+  else if (b.dataset.k) press(b.dataset.k);
+  else if (b.dataset.c) choose(Number(b.dataset.c));
+});
+document.getElementById('prev').addEventListener('click', () => cycle(-1));
+document.getElementById('next').addEventListener('click', () => cycle(1));
+addEventListener('hashchange', () => { const k = location.hash.slice(1); if (keys.includes(k) && k !== vk) setVariant(k); });
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowLeft') return cycle(-1);
+  if (e.key === 'ArrowRight') return cycle(1);
+  if (!s || s.phase !== 'play') { if (e.key === 'Enter' && s.phase !== 'play') startRound(); return; }
+  if (vk === 'tiles' && /^[1-4]$/.test(e.key)) return choose(Number(e.key) - 1);
+  if (/^[0-9.]$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') press('⌫');
+  else if (e.key === 'Enter') press(vk === 'thumb' ? 'skip' : 'enter');
+});
+
+s = fresh(); render();
+}
+</script>
+</body>
+</html>
